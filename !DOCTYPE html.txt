@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Recibo Electrónico - Burgos Vidrios</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 13px; 
+        }
+        /* --- AJUSTE: Usar box-shadow para el borde principal --- */
+        .recibo-container {
+            width: 7.5in;
+            min-height: 9.5in;
+            background-color: white;
+            /* Se elimina el 'border' y se reemplaza por un box-shadow doble:
+               1. Una sombra suave para el efecto de profundidad.
+               2. Una sombra nítida de 1px que actúa como borde. */
+            box-shadow: 0 0 10px rgba(0,0,0,0.1), 0 0 0 1px #ccc;
+            padding: 20px 25px;
+            margin: 20px auto;
+            box-sizing: border-box;
+        }
+        .controls {
+            width: 7.5in;
+            text-align: center;
+            margin: 20px;
+            padding: 20px;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        input[type="text"], input[type="number"], input[type="date"], textarea {
+            width: 100%;
+            border: none;
+            border-bottom: 1px solid #000;
+            padding: 3px 0;
+            font-family: inherit;
+            font-size: 13px;
+            box-sizing: border-box;
+            background-color: transparent;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-bottom: 1px solid #000;
+        }
+        textarea {
+            resize: vertical;
+            height: 40px;
+            padding-top: 5px; 
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        td {
+            padding: 3px;
+        }
+        .flex-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+        .header-left, .header-right {
+            flex-basis: 49%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-left img{
+            max-width: 50px;
+            margin-bottom: 5px;
+        }
+
+        .header-left p, .header-left h2 { margin: 0; font-size: 13px; }
+        .header-left h2 { font-size: 16px; margin-bottom: 2px;}
+        .header-right {
+            border: 2px solid transparent;
+            box-shadow: 0 0 0 2px #000;
+            padding: 5px 10px;
+            text-align: center;
+            position: relative;
+        }
+        .receipt-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .receipt-x {
+            font-size: 60px;
+            font-weight: bold;
+            line-height: 1;
+            position: absolute;
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(0,0,0,0.5);
+        }
+        .section {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-top: 12px;
+        }
+        .form-row {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 5px;
+        }
+        .form-row label {
+            min-width: 120px;
+            padding-top: 4px; 
+        }
+        .form-row .input-wrapper {
+            flex-grow: 1;
+        }
+        .radio-group label {
+            margin-right: 15px;
+        }
+        .summary-section {
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .summary-left {
+            flex-basis: 45%;
+        }
+        .summary-right {
+            flex-basis: 53%;
+        }
+        .total-box {
+            border: 1px solid #000;
+            padding: 10px;
+        }
+        .total-box tr td:first-child { font-weight: bold; }
+        button {
+            padding: 12px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            color: white;
+            border-radius: 5px;
+        }
+        #save-pdf { background-color: #4CAF50; }
+        #clear-form { background-color: #f44336; }
+
+        @media print {
+            body { 
+                background-color: #fff; 
+            }
+            .controls, #save-pdf, #clear-form { 
+                display: none; 
+            }
+            .recibo-container { 
+                margin: 0 auto; 
+                /* Se elimina la sombra suave pero se mantiene la que simula el borde */
+                box-shadow: 0 0 0 1px #ccc;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="controls">
+    <button id="save-pdf">Guardar como PDF</button>
+    <button id="clear-form">Limpiar / Nuevo Recibo</button>
+</div>
+
+<div id="recibo" class="recibo-container">
+    <header class="flex-container">
+        <div class="header-left">
+            <img src="img/logo-fondovacio.PNG" alt="Logo de la Empresa">
+            <h2>BURGOS VIDRIOS</h2>
+            <p><strong>DE SERGIO FERNANDO BURGOS</strong></p>
+            <p>23 de Agosto 352 - Tel. (0388) - 422636</p>
+            <p>4500 - San Pedro de Jujuy - Provincia de Jujuy</p>
+            <p><strong>IVA:</strong> Responsable Inscripto</p>
+        </div>
+        <div class="header-right">
+            <span class="receipt-x">X</span>
+            <div class="receipt-title">RECIBO</div>
+            <p style="text-align: right; font-size: 11px; margin: 0;">DOCUMENTO NO VÁLIDO COMO FACTURA</p>
+            <p style="font-size: 16px; margin: 1px 0;">N° 0001 - <strong id="receipt-number"></strong></p>
+            <strong style="font-size: 13px;">ORIGINAL</strong>
+            <table>
+                <tr>
+                    <td>FECHA:</td>
+                    <td><input type="date" id="fecha"></td>
+                </tr>
+                <tr><td>CUIT:</td><td>20-26850672-2</td></tr>
+                <tr><td>Ing. Brutos:</td><td>D-1-9513</td></tr>
+                <tr><td>Inicio Actividad:</td><td>15/09/2011</td></tr>
+            </table>
+        </div>
+    </header>
+
+    <main>
+        <form id="receipt-form">
+            <div class="section">
+                <div class="form-row">
+                    <label for="senor">Señor(a):</label>
+                    <div class="input-wrapper"><input type="text" id="senor" name="senor"></div>
+                </div>
+                <div class="form-row">
+                    <label for="domicilio">Domicilio:</label>
+                    <div class="input-wrapper"><input type="text" id="domicilio" name="domicilio"></div>
+                </div>
+                 <div class="form-row">
+                    <label>IVA:</label>
+                    <div class="radio-group">
+                        <input type="radio" name="iva" value="Monotributo" id="iva_mono"><label for="iva_mono">Monotributo</label>
+                        <input type="radio" name="iva" value="Resp. Inscripto" id="iva_ri"><label for="iva_ri">Resp. Inscr.</label>
+                        <input type="radio" name="iva" value="Cons. Final" id="iva_cf" checked><label for="iva_cf">Cons. Final</label>
+                        <input type="radio" name="iva" value="Exento" id="iva_ex"><label for="iva_ex">Exento</label>
+                    </div>
+                     <label for="cuit" style="min-width: 50px;">C.U.I.T.:</label>
+                     <div class="input-wrapper"><input type="text" id="cuit" name="cuit"></div>
+                </div>
+            </div>
+            <div class="section">
+                 <div class="form-row">
+                    <label>Condiciones de Venta:</label>
+                    <div class="radio-group">
+                        <input type="radio" name="cond_venta" value="Contado" id="venta_cont" checked><label for="venta_cont">Contado</label>
+                        <input type="radio" name="cond_venta" value="Cta. Cte." id="venta_cta"><label for="venta_cta">Cta. Cte.</label>
+                        <input type="radio" name="cond_venta" value="Tarjeta" id="venta_tarj"><label for="venta_tarj">Tarjeta</label>
+                    </div>
+                     <label for="remito" style="min-width: 80px;">Remito N°:</label>
+                     <div class="input-wrapper"><input type="text" id="remito" name="remito"></div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="form-row">
+                    <label for="suma_en_pesos">Recibí(mos) la suma de pesos:</label>
+                    <div class="input-wrapper"><input type="text" id="suma_en_pesos"></div>
+                </div>
+                <div class="form-row">
+                    <label for="concepto">En concepto de:</label>
+                    <div class="input-wrapper"><textarea id="concepto" name="concepto"></textarea></div>
+                </div>
+            </div>
+            <div class="summary-section">
+                <div class="summary-left">
+                     <table class="total-box">
+                         <tr>
+                             <td>Su cuenta</td>
+                             <td>$ <input type="number" id="su_cuenta" value="0.00" step="0.01" style="text-align: right;"></td>
+                         </tr>
+                         <tr>
+                             <td>Entrego</td>
+                             <td>$ <input type="number" id="entrego" value="0.00" step="0.01" style="text-align: right;"></td>
+                         </tr>
+                         <tr>
+                             <td>Saldo</td>
+                             <td>$ <input type="number" id="saldo" value="0.00" readonly style="text-align: right; background: #eee; font-weight: bold;"></td>
+                         </tr>
+                         <tr><td colspan="2"><hr style="border: none; border-top: 1px solid #000; margin: 4px 0;"></td></tr>
+                         <tr>
+                             <td>TOTAL</td>
+                             <td>$ <input type="number" id="total" value="0.00" readonly style="text-align: right; background: #eee; font-weight: bold;"></td>
+                         </tr>
+                     </table>
+                </div>
+                <div class="summary-right">
+                    <table>
+                        <tr><td>Efectivo/Cheque N°:</td><td><input type="text"></td></tr>
+                        <tr><td>Banco:</td><td><input type="text"></td></tr>
+                        <tr><td>Cliente:</td><td><input type="text"></td></tr>
+                        <tr><td>Firma:</td><td><input type="text"></td></tr>
+                        <tr><td>Aclaración:</td><td><input type="text"></td></tr>
+                    </table>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    const receiptNumberSpan = document.getElementById('receipt-number');
+    const savePdfButton = document.getElementById('save-pdf');
+    const clearFormButton = document.getElementById('clear-form');
+    const receiptForm = document.getElementById('receipt-form');
+    const suCuentaInput = document.getElementById('su_cuenta');
+    const entregoInput = document.getElementById('entrego');
+    const saldoInput = document.getElementById('saldo');
+    const totalInput = document.getElementById('total');
+    const sumaEnPesosInput = document.getElementById('suma_en_pesos');
+    let currentReceiptNumber;
+
+    function loadReceiptNumber() {
+        let lastNumber = localStorage.getItem('burgosVidrios_lastReceiptNumber');
+        if (!lastNumber) {
+            lastNumber = 297; 
+        }
+        currentReceiptNumber = parseInt(lastNumber) + 1;
+        receiptNumberSpan.textContent = String(currentReceiptNumber).padStart(8, '0');
+    }
+
+    function saveAndIncrement() {
+        localStorage.setItem('burgosVidrios_lastReceiptNumber', currentReceiptNumber);
+        alert(`PDF Recibo N° ${String(currentReceiptNumber).padStart(8, '0')} guardado exitosamente.\n\nSe preparará el siguiente número de recibo.`);
+        clearForm();
+        loadReceiptNumber();
+    }
+
+    function calculateBalance() {
+        const suCuenta = parseFloat(suCuentaInput.value) || 0;
+        const entrego = parseFloat(entregoInput.value) || 0;
+        const saldo = suCuenta - entrego;
+        saldoInput.value = saldo.toFixed(2);
+        totalInput.value = entrego.toFixed(2);
+    }
+
+    savePdfButton.addEventListener('click', () => {
+        const element = document.getElementById('recibo');
+        const opt = {
+          margin:       0.4,
+          filename:     `Recibo-0001-${String(currentReceiptNumber).padStart(8, '0')}.pdf`,
+          image:        { type: 'jpeg', quality: 0.98 },
+          html2canvas:  { scale: 2, useCORS: true },
+          jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+        
+        const inputsToStyle = element.querySelectorAll('input[type="text"], input[type="number"], input[type="date"], textarea');
+        const originalBorders = new Map();
+        inputsToStyle.forEach(input => {
+            originalBorders.set(input, input.style.borderBottom);
+            if (input.readOnly) {
+                 // No hacer nada
+            } else {
+                 input.style.borderBottom = '1px solid transparent';
+            }
+        });
+        html2pdf().from(element).set(opt).save().then(() => {
+             inputsToStyle.forEach(input => {
+                input.style.borderBottom = originalBorders.get(input);
+             });
+             saveAndIncrement();
+        });
+    });
+
+    function clearForm() {
+        receiptForm.reset();
+        suCuentaInput.value = "0.00";
+        entregoInput.value = "0.00";
+        sumaEnPesosInput.value = "";
+        calculateBalance();
+        document.getElementById('fecha').valueAsDate = new Date();
+    }
+
+    clearFormButton.addEventListener('click', clearForm);
+    suCuentaInput.addEventListener('input', calculateBalance);
+    entregoInput.addEventListener('input', calculateBalance);
+
+    loadReceiptNumber();
+    calculateBalance();
+    document.getElementById('fecha').valueAsDate = new Date();
+});
+</script>
+
+</body>
+</html>
